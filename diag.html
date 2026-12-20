@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phone check</title>
+<style>
+body{font:16px/1.45 system-ui,sans-serif;margin:0;padding:16px;background:#fff;color:#111}
+h1{font-size:22px;margin:0 0 6px}
+.r{padding:8px 10px;margin:6px 0;border-radius:8px;background:#f1f3f8;word-break:break-word}
+.ok{background:#dff5e3}.bad{background:#fde0e0}.run{background:#fff4cc}
+small{color:#555}
+</style></head><body>
+<h1>Phone check</h1>
+<small>Wait until it says DONE. If the page closes or reloads by itself, just open this link again: it will show the step where it stopped.</small>
+<div id="prev"></div>
+<div id="log"></div>
+<script>
+var K='diagLog', logEl=document.getElementById('log');
+function save(a){try{localStorage.setItem(K,JSON.stringify(a));}catch(e){}}
+var prev=null;try{prev=JSON.parse(localStorage.getItem(K)||'null');}catch(e){}
+if(prev&&prev.length&&prev[prev.length-1].s!=='DONE'){
+  var last=prev[prev.length-1];
+  document.getElementById('prev').innerHTML='<div class="r bad"><b>Last time the page stopped here:</b><br>'+last.t+'</div>';
+}
+var out=[];
+function add(t,s){var d=document.createElement('div');d.className='r '+(s||'run');d.innerHTML=t;logEl.appendChild(d);out.push({t:t.replace(/<[^>]+>/g,' '),s:s||'run'});save(out);return d;}
+function step(name){var d=add(name+' ...','run');out[out.length-1].t=name+' (started, not finished)';save(out);return {done:function(m,ok){d.className='r '+(ok===false?'bad':'ok');d.innerHTML=name+': '+m;out[out.length-1]={t:name+': '+m.replace(/<[^>]+>/g,' '),s:ok===false?'bad':'ok'};save(out);}};}
+var sleep=function(ms){return new Promise(function(r){setTimeout(r,ms);});};
+(async function(){
+  var s=step('1 Browser');
+  s.done(navigator.userAgent+'<br>screen '+screen.width+'x'+screen.height+', pixel ratio '+devicePixelRatio+', memory '+(navigator.deviceMemory||'unknown')+' GB, in-app browser: '+(/FBAN|FBAV|Instagram|WhatsApp|Line|wv\)/.test(navigator.userAgent)?'<b>YES (open in Chrome/Safari instead)</b>':'no'));
+  await sleep(300);
+  s=step('2 Storage');try{localStorage.setItem('t','1');localStorage.removeItem('t');s.done('works');}catch(e){s.done('blocked: '+e,false);}
+  await sleep(300);
+  s=step('3 Download the deck page');
+  try{var t0=Date.now();var r=await fetch('index.html?x='+t0,{cache:'no-store'});var b=await r.arrayBuffer();s.done('status '+r.status+', '+Math.round(b.byteLength/1024)+' KB in '+(Date.now()-t0)+' ms',r.status==200);}catch(e){s.done('FAILED: '+e,false);}
+  await sleep(300);
+  s=step('4 Download the biggest picture files (about 12 MB)');
+  try{var t1=Date.now(),tot=0,list=['a/glb.js'];var idx=await (await fetch('index.html')).text();var m=idx.match(/a\/[0-9a-f]{12}\.webp/g)||[];list=list.concat(m.slice(0,6));for(var i=0;i<list.length;i++){var rr=await fetch(list[i]);tot+=(await rr.arrayBuffer()).byteLength;}s.done(list.length+' files, '+(tot/1048576).toFixed(1)+' MB in '+(Date.now()-t1)+' ms');}catch(e){s.done('FAILED: '+e,false);}
+  await sleep(300);
+  s=step('5 3D graphics (WebGL)');
+  try{var c=document.createElement('canvas');var g=c.getContext('webgl2')||c.getContext('webgl');if(!g)s.done('NOT available',false);else{var ext=g.getExtension('WEBGL_debug_renderer_info');s.done((ext?g.getParameter(ext.UNMASKED_RENDERER_WEBGL):'ok')+', max texture '+g.getParameter(g.MAX_TEXTURE_SIZE));}}catch(e){s.done('FAILED: '+e,false);}
+  await sleep(300);
+  s=step('6 Big canvas (1920x1080)');
+  try{var c2=document.createElement('canvas');c2.width=1920;c2.height=1080;var x=c2.getContext('2d');x.fillRect(0,0,1920,1080);s.done('ok');}catch(e){s.done('FAILED: '+e,false);}
+  await sleep(300);
+  s=step('7 Decode an animation sheet into memory');
+  try{var u=(idx.match(/a\/[0-9a-f]{12}\.webp/g)||[])[0];var im=new Image();im.src=u;await im.decode();var bm=await createImageBitmap(im);s.done(im.naturalWidth+'x'+im.naturalHeight+' decoded ('+Math.round(im.naturalWidth*im.naturalHeight*4/1048576)+' MB)');}catch(e){s.done('FAILED: '+e,false);}
+  await sleep(300);
+  s=step('8 Allocate 300 MB of memory');
+  try{var arr=[];for(var k=0;k<30;k++){arr.push(new Uint8Array(10*1048576).fill(1));await sleep(20);}s.done('ok');arr=null;}catch(e){s.done('FAILED: '+e,false);}
+  out.push({t:'DONE',s:'DONE'});save(out);
+  add('<b>DONE.</b> Take a screenshot of this page and send it to me.','ok');
+})();
+</script></body></html>
