@@ -1,0 +1,8 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Deck trace</title>
+<style>body{font:17px/1.5 system-ui,sans-serif;padding:16px}h1{font-size:22px}div{padding:7px 10px;margin:5px 0;background:#eef1f8;border-radius:8px}.last{background:#fde0e0;font-weight:700}a{display:inline-block;margin:6px 0;font-size:18px}</style></head><body>
+<h1>Deck trace</h1><p>Steps the deck reached last time it started. The red line is where it stopped.</p><div id="o"></div>
+<p><a href="./">Open deck</a><br><a href="./?lite">Open deck (safe mode)</a><br><a href="./?full">Open deck (full mode)</a></p>
+<script>var a=[];try{a=JSON.parse(localStorage.getItem('fdTrace')||'[]');}catch(e){}
+var o=document.getElementById('o');if(!a.length)o.innerHTML='<div>Nothing recorded yet. Open the deck first.</div>';
+a.forEach(function(x,i){var d=document.createElement('div');if(i===a.length-1)d.className='last';d.textContent=(x[1]/1000).toFixed(1)+' s - '+x[0];o.appendChild(d);});
+document.title='Deck trace ('+a.length+')';</script></body></html>
